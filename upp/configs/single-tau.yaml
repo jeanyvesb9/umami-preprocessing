@@ -1,0 +1,80 @@
+variables: !include variables-tautrig.yaml
+
+# for k-folded splits, only required for final trainings of GN2
+# global_cuts: !include splits/fold0.yaml
+
+
+signal: &signal
+  name: signal
+  equal_jets: False
+  pattern:
+    - "/mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/pre_upp/GammaTauTau/user.cschiavi.801002.e8514_e8528_s4159_s4114_r15271.tdd.trigger_tau.25_0_24.r12684_r12782.v0-617-gbfa9118_output.h5/user.cschiavi.45310767._000001.output.h5"
+
+
+background: &background
+  name: background
+  equal_jets: False
+  pattern:
+    - "/mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/pre_upp/JZ1/user.cschiavi.801166.e8514_e8528_s4159_s4114_r15271.tdd.trigger_tau.25_0_24.r12684_r12782.v0-617-gbfa9118_output.h5/user.cschiavi.45257810._000001.output.h5"
+    - "/mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/pre_upp/JZ2/user.cschiavi.801167.e8514_e8528_s4159_s4114_r15271.tdd.trigger_tau.25_0_24.r12684_r12782.v0-617-gbfa9118_output.h5/user.cschiavi.45257808._000001.output.h5"
+    - "/mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/pre_upp/JZ3/user.cschiavi.801168.e8514_e8528_s4159_s4114_r15271.tdd.trigger_tau.25_0_24.r12684_r12782.v0-617-gbfa9118_output.h5/user.cschiavi.45257809._000001.output.h5"
+    - "/mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/pre_upp/JZ4/user.cschiavi.801169.e8514_e8528_s4159_s4114_r15271.tdd.trigger_tau.25_0_24.r12684_r12782.v0-617-gbfa9118_output.h5/user.cschiavi.45257807._000001.output.h5"
+
+
+global_cuts:
+  train:
+    - [eventNumber, "%9<=", 6]
+  val:
+    - [eventNumber, "%9==", 7]
+  test:
+    - [eventNumber, "%9==", 8]
+
+
+
+inclusive: &inclusive
+  name: inclusive
+  cuts:
+    - [pt, ">", 20_000]
+    - [pt, "<", 500_000]
+    - [eta, ">", -2.5]
+    - [eta, "<", 2.5]
+
+
+
+components:
+
+  - region:
+      <<: *inclusive
+    sample:
+      <<: *signal
+    flavours: [hadtaujets]
+    num_jets: 5_000
+
+  - region:
+      <<: *inclusive
+    sample:
+      <<: *background
+    flavours: [qcdjets]
+    num_jets: 8_000
+
+
+
+resampling:
+  target: hadtaujets
+  method: pdf
+  sampling_fraction: auto
+  variables:
+    pt:
+      bins: [[20_000, 500_000, 30]]
+    eta:
+      bins: [[-2.5, 2.5, 41]]
+
+
+
+# note: sensible defaults are defined in the PreprocessingConfig constructor
+global:
+  jets_name: jets
+  batch_size: 1_000
+  num_jets_estimate: 10_000
+  base_dir: /mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/post_upp/
+  ntuple_dir: /mnt/R5/jbeaucamp/Trigger/TauTrigger/samples/TDD_v0_617/ntuples/
